@@ -285,3 +285,87 @@ def test_init_only_locks_down_its_own_private_folder(env, tmp_path):
     os.chmod(notes, 0o755)
     cli.main(["init"], env={**env, "AIRLOCK_ASK_RULES": str(notes / "ask.toml")})
     assert stat.S_IMODE(notes.stat().st_mode) == 0o755
+
+
+# -- airlock add -------------------------------------------------------------
+
+def _rules_file(env):
+    return load_config(None, env=env).ask.rules
+
+
+def test_add_creates_owner_only_rules_from_stdin(env, capsys, monkeypatch):
+    import io
+    from airlock.rules import load_rules
+    monkeypatch.setattr("sys.stdin", io.StringIO("FAKE-ONE, FAKE-TWO,\nFAKE-THREE\n"))
+    assert cli.main(["add"], env=env) == 0
+    path = _rules_file(env)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    rules = load_rules(path, None, private=True).ask
+    assert [(r.name, r.substring, r.on_timeout, r.case_insensitive) for r in rules] == [
+        ("ask_1", "FAKE-ONE", "mask", True), ("ask_2", "FAKE-TWO", "mask", True), ("ask_3", "FAKE-THREE", "mask", True)]
+    out = capsys.readouterr().out
+    assert "added 3" in out and "FAKE-" not in out  # never echoes the values
+
+
+def test_add_appends_skips_duplicates_and_keeps_other_rules(env, capsys, monkeypatch):
+    import io
+    from airlock.rules import load_rules
+    cli.main(["init"], env=env)  # template has its own example rule
+    monkeypatch.setattr("sys.stdin", io.StringIO("FAKE-ONE"))
+    cli.main(["add"], env=env)
+    monkeypatch.setattr("sys.stdin", io.StringIO("fake-one, FAKE-NEW"))
+    capsys.readouterr()
+    assert cli.main(["add", "--on-timeout", "block"], env=env) == 0
+    rules = {r.name: r for r in load_rules(_rules_file(env), None, private=True).ask}
+    assert "synthetic_review_example" in rules
+    assert rules["ask_1"].substring == "FAKE-ONE" and rules["ask_2"].substring == "FAKE-NEW"
+    assert rules["ask_2"].on_timeout == "block"
+    out = capsys.readouterr().out
+    assert "added 1" in out and "skipped 1" in out
+
+
+def test_add_case_sensitive_and_awkward_characters_round_trip(env, monkeypatch):
+    import io
+    from airlock.rules import load_rules
+    value = 'Fake "Quoted" \\path\\ ünïcode\ttab'
+    monkeypatch.setattr("sys.stdin", io.StringIO(value))
+    assert cli.main(["add", "--case-sensitive"], env=env) == 0
+    (rule,) = load_rules(_rules_file(env), None, private=True).ask
+    assert rule.substring == value and rule.case_insensitive is False
+
+
+def test_add_reads_hidden_prompt_on_a_terminal(env, monkeypatch):
+    from airlock.rules import load_rules
+
+    class Tty:
+        def isatty(self):
+            return True
+
+    monkeypatch.setattr("sys.stdin", Tty())
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "FAKE-A, FAKE-B")
+    assert cli.main(["add"], env=env) == 0
+    assert len(load_rules(_rules_file(env), None, private=True).ask) == 2
+
+
+def test_add_with_nothing_to_add(env, capsys, monkeypatch):
+    import io
+    monkeypatch.setattr("sys.stdin", io.StringIO(" , ,\n"))
+    assert cli.main(["add"], env=env) == 2
+    assert "no values" in capsys.readouterr().err
+
+
+def test_add_refuses_rules_file_others_can_read(env, capsys, monkeypatch):
+    import io
+    cli.main(["init"], env=env)
+    _rules_file(env).chmod(0o644)
+    monkeypatch.setattr("sys.stdin", io.StringIO("FAKE-ONE"))
+    assert cli.main(["add"], env=env) == 2
+    assert "readable by other users" in capsys.readouterr().err
+
+
+def test_add_restart_runs_systemctl(env, monkeypatch):
+    import io
+    calls = []
+    monkeypatch.setattr("sys.stdin", io.StringIO("FAKE-ONE"))
+    assert cli.main(["add", "--restart"], env=env, runner=lambda argv: calls.append(argv) or 0) == 0
+    assert ["systemctl", "--user", "restart", "airlock"] in calls

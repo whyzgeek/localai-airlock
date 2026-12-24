@@ -275,6 +275,87 @@ def _line_col(text: str, offset: int) -> str:
     return f"{line}:{col}"
 
 
+def _toml_string(value: str) -> str:
+    """A TOML basic string; control characters escaped so any value round-trips."""
+    out = []
+    for ch in value:
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+            out.append(f"\\u{ord(ch):04X}")
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
+def _read_values() -> list[str]:
+    """Values from a hidden prompt (terminal) or stdin, never argv, so they stay out of shell history."""
+    if sys.stdin.isatty():
+        import getpass
+        raw = getpass.getpass("Values to ask about (comma-separated, typing is hidden): ")
+    else:
+        raw = sys.stdin.read()
+    return [v.strip() for v in re.split(r"[,\n]", raw) if v.strip()]
+
+
+def cmd_add(cfg: Config, on_timeout: str, case_sensitive: bool, restart: bool,
+            runner: Callable[[list[str]], int]) -> int:
+    """Append one ask rule per value to the private rules file, with neutral names (ask_1, ask_2, ...)."""
+    from airlock.rules import load_rules
+
+    path = cfg.ask.rules
+    existing = load_rules(path, None, private=True).ask if path.exists() else []
+    values = _read_values()
+    if not values:
+        raise CLIError("no values given", 2)
+
+    def norm(v: str) -> str:
+        return v if case_sensitive else v.casefold()
+
+    seen = {norm(r.substring) for r in existing if r.substring}
+    taken = {r.name for r in existing}
+    numbers = [int(m.group(1)) for n in taken if (m := re.fullmatch(r"ask_(\d+)", n))]
+    next_number = max(numbers, default=0) + 1
+    blocks, skipped = [], 0
+    for value in values:
+        if norm(value) in seen:
+            skipped += 1
+            continue
+        seen.add(norm(value))
+        while f"ask_{next_number}" in taken:
+            next_number += 1
+        name = f"ask_{next_number}"
+        taken.add(name)
+        next_number += 1
+        blocks.append(f'\n[[rule]]\nname = "{name}"\naction = "ask"\nsubstring = {_toml_string(value)}\n'
+                      f'case_insensitive = {"false" if case_sensitive else "true"}\non_timeout = "{on_timeout}"\n')
+    if blocks:
+        old = path.read_text(encoding="utf-8") if path.exists() else (
+            "# airlock ask rules: values to hold for your decision. Keep this file owner-only (chmod 600).\n"
+            "# Rule format: docs/rules.md. `airlock add` appends to this file.\n")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(old.rstrip("\n") + "\n" + "".join(blocks))
+        try:
+            load_rules(tmp, None, private=True)  # never leave a file the service cannot load
+        except ValueError as exc:
+            tmp.unlink()
+            raise CLIError(f"generated rules did not load ({exc}); {path} is unchanged", 1) from exc
+        os.replace(tmp, path)
+    print(f"added {len(blocks)}, skipped {skipped} already present ({path})")
+    if blocks and restart:
+        if runner(["systemctl", "--user", "restart", "airlock"]) != 0:
+            raise CLIError("rules saved, but restarting airlock failed: systemctl --user restart airlock")
+        print("airlock restarted")
+    elif blocks:
+        print("apply with: systemctl --user restart airlock (or rerun with --restart)")
+    return 0
+
+
 def cmd_check(cfg: Config, sources: list[str], text: str | None, env: Mapping[str, str], client: Any) -> int:
     """Dry run: what would airlock hold, mask or block in this text? Nothing is sent to Claude."""
     from airlock.detect import LocalAIClient
@@ -352,6 +433,11 @@ def _parser() -> argparse.ArgumentParser:
     decide.add_argument("decision", choices=DECISIONS)
     decide.add_argument("--key", help="one finding key (default: all pending)")
     sub.add_parser("doctor", help="check the installation")
+    add = sub.add_parser("add", help="add values to ask about (read from a hidden prompt or stdin, comma-separated)")
+    add.add_argument("--on-timeout", choices=DECISIONS, default="mask",
+                     help="what happens if you don't decide in time (default: mask)")
+    add.add_argument("--case-sensitive", action="store_true", help="match exact case (default: ignore case)")
+    add.add_argument("--restart", action="store_true", help="restart airlock to apply (forgets current decisions)")
     check = sub.add_parser("check", help="dry run: show what would be held, masked or blocked in some text")
     check.add_argument("files", nargs="*", help="files to check, or - for standard input")
     check.add_argument("--text", help="check this text instead of files")
@@ -392,6 +478,8 @@ def main(
             return cmd_page(cfg)
         if args.command == "decide":
             return cmd_decide(cfg, args.session, args.decision, args.key)
+        if args.command == "add":
+            return cmd_add(cfg, args.on_timeout, args.case_sensitive, args.restart, runner)
         if args.command == "check":
             return cmd_check(cfg, args.files, args.text, env, client)
         return cmd_doctor(cfg, env)

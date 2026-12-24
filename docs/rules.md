@@ -13,9 +13,23 @@ Rule names must be unique across both files. After editing, run `systemctl --use
 
 ## Ask rules
 
+The quick way: `airlock add` asks for values (typing is hidden), separated by commas or new lines, and appends one rule per value.
+
+```bash
+airlock add                          # Values to ask about: ••••••   e.g. secret1, secret2, secret3
+airlock add --on-timeout block       # if you don't decide in time: block (default: mask)
+airlock add --case-sensitive         # match exact case (default: ignore case)
+airlock add --restart                # restart airlock to apply (forgets current decisions)
+printf '%s\n' "$VALUE" | airlock add  # from a pipe, e.g. a password manager
+```
+
+Values are never taken as arguments, so they stay out of shell history, and are never printed. Rules get neutral names (`ask_1`, `ask_2`, ...), because the name is what Claude sees in `[REDACTED:ask:<name>]`. Values already in the file are skipped. The file stays owner-only, and airlock checks the result loads before saving it.
+
+To change a rule's options or name later, or to use entity rules, edit the file by hand. The full format:
+
 ```toml
 [[rule]]
-name = "project_codename"      # shown in the pane
+name = "project_codename"      # shown in the pane, and sent to Claude in the mask: keep it neutral
 action = "ask"
 substring = "Example Codename"
 case_insensitive = true        # default true

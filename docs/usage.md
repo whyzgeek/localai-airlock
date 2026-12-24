@@ -128,6 +128,7 @@ airlock decide 3eb46c2d allow --key 8bf232a2b8307606   # one item
 | `airlock init [--systemd]` | create config, rules, CA (and the user service) |
 | `airlock serve` | run proxy and control API in the foreground (what the service runs) |
 | `airlock run -- CMD ...` | run a command through airlock |
+| `airlock add [--on-timeout D] [--case-sensitive] [--restart]` | add values to ask about, from a hidden prompt or stdin, comma-separated |
 | `airlock status` | show held items |
 | `airlock page` | print the browser page link, with your access token |
 | `airlock decide SESSION allow\|mask\|block [--key K]` | decide items of a session (unique prefix is enough) |

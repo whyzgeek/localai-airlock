@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `airlock add`: add values to ask about from a hidden prompt or stdin (`secret1, secret2, ...`); one rule each, with neutral names.
+
 ## 0.1.0 (2026-12-23)
 
 First release.

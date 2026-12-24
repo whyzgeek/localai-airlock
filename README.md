@@ -46,8 +46,8 @@ LocalAI's own proxy and PII middleware mask or block automatically; airlock adds
 pipx install git+https://github.com/whyzgeek/localai-airlock
 airlock init --systemd                                   # config, rules, private CA, user service
 $EDITOR ~/.config/airlock/config.toml                    # [localai] url, detectors
-$EDITOR ~/.local/share/airlock/private/ask-rules.toml    # the values to ask about
-systemctl --user restart airlock && airlock doctor       # every line should say ok
+airlock add --restart                                    # the values to ask about: secret1, secret2, ... (hidden)
+airlock doctor                                           # every line should say ok
 ```
 
 In Claude Code, install the pane once:
