@@ -1,4 +1,16 @@
-# localai-airlock
+<p align="center">
+  <img src="docs/logo.svg" alt="airlock logo" width="120">
+</p>
+
+<h1 align="center">localai-airlock</h1>
+
+<p align="center">
+  <a href="https://github.com/whyzgeek/localai-airlock/actions/workflows/ci.yml"><img src="https://github.com/whyzgeek/localai-airlock/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/whyzgeek/localai-airlock/releases"><img src="https://img.shields.io/github/v/tag/whyzgeek/localai-airlock?label=release&sort=semver" alt="Release"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-3776ab" alt="Python 3.12+">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/whyzgeek/localai-airlock" alt="License: MIT"></a>
+  <a href="https://localai.io"><img src="https://img.shields.io/badge/LocalAI-add--on-0ea5e9" alt="LocalAI add-on"></a>
+</p>
 
 **airlock** holds Claude Code's API requests when they contain values you flagged, shows you the value and where it came from, and lets you decide **once per session**: send it as-is, mask it, or block it. It is an add-on to [LocalAI](https://localai.io): detection runs on your LocalAI PII detectors plus airlock's own rules, and everything stays on your machine.
 
