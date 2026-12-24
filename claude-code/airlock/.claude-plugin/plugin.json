@@ -1,0 +1,8 @@
+{
+  "name": "airlock",
+  "version": "0.1.0",
+  "description": "Review and decide requests held by airlock (LocalAI add-on), once per session, beside the chat",
+  "author": { "name": "whyzgeek" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

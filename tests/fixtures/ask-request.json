@@ -1,0 +1,8 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Synthetic UI test: FAKE-ALPHA-SECRET-1234, fake-beta-secret-5678, and Fake Gamma Token."
+    }
+  ]
+}

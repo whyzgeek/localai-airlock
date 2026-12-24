@@ -1,0 +1,18 @@
+# Ask rules: hold the request until you decide in the airlock pane.
+# Each rule needs exactly one of `substring` or `entity`, and an `on_timeout`
+# action (allow | mask | block) applied if nobody decides in time.
+# Values here are placeholders; put your own in ~/.config/airlock/ask-rules.toml.
+
+[[rule]]
+name = "synthetic_review_example"
+action = "ask"
+substring = "Synthetic Review Placeholder"
+case_insensitive = true
+on_timeout = "mask"
+
+# Ask whenever a LocalAI detector reports this entity type.
+[[rule]]
+name = "person_names"
+action = "ask"
+entity = "PERSON"
+on_timeout = "mask"

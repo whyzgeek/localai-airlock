@@ -1,0 +1,15 @@
+[Unit]
+Description=airlock: hold AI-client requests for approval (LocalAI add-on)
+
+[Service]
+ExecStart={python} -m airlock serve
+Restart=always
+RestartSec=2
+# Optional KEY=value lines, e.g. LOCALAI_API_KEY=... or AIRLOCK_ASK_TIMEOUT=120
+EnvironmentFile=-{envfile}
+UMask=0077
+StandardOutput=append:{log}
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

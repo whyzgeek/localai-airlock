@@ -1,0 +1,11 @@
+{
+  "name": "localai-airlock",
+  "owner": { "name": "whyzgeek" },
+  "plugins": [
+    {
+      "name": "airlock",
+      "source": "./claude-code/airlock",
+      "description": "Review and decide requests held by airlock, once per session, beside the chat"
+    }
+  ]
+}

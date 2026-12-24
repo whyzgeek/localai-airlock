@@ -1,0 +1,22 @@
+# Ask rules: hold the request until the user decides. Synthetic fixtures only.
+
+[[rule]]
+name = "sample_alpha"
+action = "ask"
+substring = "FAKE-ALPHA-SECRET-1234"
+case_insensitive = true
+on_timeout = "mask"
+
+[[rule]]
+name = "sample_beta"
+action = "ask"
+substring = "FAKE-BETA-SECRET-5678"
+case_insensitive = true
+on_timeout = "allow"
+
+[[rule]]
+name = "sample_gamma"
+action = "ask"
+substring = "Fake Gamma Token"
+case_insensitive = false
+on_timeout = "block"

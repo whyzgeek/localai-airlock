@@ -1,0 +1,25 @@
+# airlock configuration. Every key can be overridden with AIRLOCK_<SECTION>_<KEY>.
+
+[proxy]
+port = 8444
+hosts = ["api.anthropic.com"]
+
+[control]
+port = 8446
+
+[ask]
+# rules = "~/.local/share/airlock/private/ask-rules.toml"   # your secret values; must be chmod 600
+timeout = 300            # seconds before a rule's on_timeout action applies
+
+[auto]
+# rules = "..."   # default: auto-rules.toml next to this file, if present (generic secret and
+                  # private-address patterns, all mask; `airlock init` writes it)
+
+[localai]
+url = "http://127.0.0.1:8080"
+api_key_env = "LOCALAI_API_KEY"   # name of the env var holding the key, if any
+detectors = []                    # empty: LocalAI's instance default detector
+timeout = 60
+required = true                   # block requests when LocalAI is unreachable
+entities = []                     # act only on these entity types, e.g. ["email", "phone_number"]; empty: all
+min_score = 0.0                   # ignore detections scored below this, e.g. 0.95

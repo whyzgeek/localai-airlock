@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "localai-airlock"
+version = "0.1.0"
+description = "Human-in-the-loop approval for AI client traffic, an add-on to LocalAI's PII detection"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "whyzgeek" }]
+keywords = ["localai", "pii", "redaction", "claude-code", "mitmproxy", "privacy"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Security",
+]
+dependencies = ["mitmproxy>=12.3,<13"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+airlock = "airlock.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/airlock"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
