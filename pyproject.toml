@@ -9,7 +9,7 @@ description = "Human-in-the-loop approval for AI client traffic, an add-on to Lo
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 authors = [{ name = "whyzgeek" }]
 keywords = ["localai", "pii", "redaction", "claude-code", "mitmproxy", "privacy"]
 classifiers = [

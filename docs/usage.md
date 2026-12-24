@@ -3,7 +3,7 @@
 ## Requirements
 
 - Linux with systemd (the service runs as a systemd user unit). macOS and Windows are not supported yet.
-- Python 3.11 or newer, and [pipx](https://pipx.pypa.io/) (or a virtualenv).
+- Python 3.12 or newer (required by mitmproxy 12), and [pipx](https://pipx.pypa.io/) (or a virtualenv).
 - [LocalAI](https://localai.io) with its PII middleware (`POST /api/pii/analyze`) and at least one PII detector configured. See LocalAI's *Middleware: PII filtering* documentation.
 - Claude Code, with plugin mods for the pane (optional: the browser page and CLI work without it).
 

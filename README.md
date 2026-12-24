@@ -52,7 +52,7 @@ alias claude='airlock run -- claude'
 
 Try it: send a prompt containing a value from your ask rules. The pane opens; `/airlock` reopens it.
 
-Requires Python 3.11+, systemd, LocalAI with a PII detector, and Claude Code. Tested with LocalAI v5.3.0 and Claude Code 2.1.354.
+Requires Python 3.12+, systemd, LocalAI with a PII detector, and Claude Code. Tested with LocalAI v5.3.0 and Claude Code 2.1.354.
 
 ## Documentation
 
